@@ -1,11 +1,11 @@
 """Fast tests for the self-learning loop's pure-Python parts (no model needed)."""
 import random
 
-from selflearn import tasks as T
-from selflearn.curriculum import Curriculum, informative
-from selflearn.grpo import group_advantages
-from selflearn.tools import TOOLS, calc, last_call, run_call
-from selflearn.verifier import parse_answer, reward
+from rung.selflearn import tasks as T
+from rung.selflearn.advantages import group_advantages
+from rung.selflearn.curriculum import Curriculum, informative
+from rung.selflearn.tools import TOOLS, calc, last_call, run_call
+from rung.selflearn.verifier import parse_answer, reward
 
 
 def test_tasks_are_deterministic_positive_and_hold_out_is_fixed():
@@ -67,7 +67,7 @@ def test_curriculum_prefers_the_learning_edge():
 
 def test_coordinator_runs_the_loop_in_order_with_any_agents():
     """The Coordinator depends only on role interfaces: fake agents (no model) are enough to run it."""
-    from selflearn.coordinator import Coordinator
+    from rung.selflearn.coordinator import Coordinator
     calls = []
 
     class Assessor:

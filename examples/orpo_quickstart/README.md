@@ -1,35 +1,35 @@
 # ORPO Quickstart
 
-End-to-end smoke test of the agentic-post-training library, runnable on any
-laptop in under a second.
+Smoke test of the simulated pipeline (`rung.sim`), runnable on any laptop in under a
+second. It exercises the plumbing only: no model is trained. For real training with a
+before/after eval, see the top-level README (`rung train`, `rung demo`).
 
 ## What this demos
 
 - The `core.Technique` Protocol + `LocalBackend`.
 - A YAML run-spec (`run.yaml`) as the single source of truth for a run.
-- Two equivalent entry points: the `agentic-train` CLI and a standalone
+- Two equivalent entry points: the `rung sim` CLI and a standalone
   `train.py` script you can read top-to-bottom.
 
 ## 30-second tour
 
 ```bash
 # Sanity check the plan (free, no compute spent)
-python3 -m pipeline.cli run examples/orpo_quickstart/run.yaml --backend local --dry-run
+rung sim run examples/orpo_quickstart/run.yaml --backend local --dry-run
 
 # Run it (currently exercises ORPO's simulation path — no GPU, no torch needed)
-python3 -m pipeline.cli run examples/orpo_quickstart/run.yaml --backend local
+rung sim run examples/orpo_quickstart/run.yaml --backend local
 
 # Same thing, programmatically (one screen of code; useful as a template)
 python3 -m examples.orpo_quickstart.train --dry-run
 python3 -m examples.orpo_quickstart.train
 
 # Inspect the technique registry
-python3 -m pipeline.cli list techniques
-python3 -m pipeline.cli inspect orpo
+rung sim list techniques
+rung sim inspect orpo
 ```
 
-After `pip install -e .` the same commands work via the `agentic-train`
-console script (e.g. `agentic-train run examples/orpo_quickstart/run.yaml --backend local`).
+These need `pip install -e .` first (it provides the `rung` command).
 
 ## Expected output
 

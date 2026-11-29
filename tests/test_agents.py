@@ -1,16 +1,12 @@
 """Tests for the agent framework."""
 
 import asyncio
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from agents.base_agent import AgentStatus, BaseAgent
-from agents.communication import Message, MessageBus, MessageType
-from agents.coordinator import CoordinatorAgent
-from agents.training_agent import TrainingAgent
+from rung.sim.agents.base_agent import AgentStatus, BaseAgent
+from rung.sim.agents.communication import Message, MessageBus, MessageType
+from rung.sim.agents.coordinator import CoordinatorAgent
+from rung.sim.agents.training_agent import TrainingAgent
 
 
 class ConcreteAgent(BaseAgent):

@@ -9,14 +9,11 @@ Usage:
 
 import argparse
 import asyncio
-import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from pipeline.config import PipelineConfig
-from pipeline.crew_pipeline import CrewPipeline, crewai_available
-from pipeline.pipeline import AgenticPipeline
+from rung.sim.pipeline.config import PipelineConfig
+from rung.sim.pipeline.crew_pipeline import CrewPipeline, crewai_available
+from rung.sim.pipeline.pipeline import AgenticPipeline
 
 
 def parse_args():

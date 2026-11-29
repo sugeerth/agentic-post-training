@@ -5,16 +5,11 @@ torch — the simulation path is exercised on purpose so CI stays cheap.
 """
 from __future__ import annotations
 
-import sys
+import itertools
 import unittest
 import warnings
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-import itertools
-
-from core import (
+from rung.sim.core import (
     PreferencePair,
     RolloutBatch,
     StepMetrics,
@@ -24,13 +19,13 @@ from core import (
     list_techniques,
     register_technique,
 )
-from techniques._base.advantages import compute_group_advantages
-from techniques._base.ratio_loss import RatioLossType
-from techniques._base.simulator import simulate_decay
-from techniques.dpo import DPO, DPOConfigV2, DPOTechnique
-from techniques.grpo import GRPO, GRPOConfigV2, GRPOTechnique
-from techniques.orpo import ORPO, ORPOConfigV2, ORPOTechnique
-from techniques.ppo import PPO, PPOConfigV2, PPOTechnique
+from rung.sim.techniques._base.advantages import compute_group_advantages
+from rung.sim.techniques._base.ratio_loss import RatioLossType
+from rung.sim.techniques._base.simulator import simulate_decay
+from rung.sim.techniques.dpo import DPO, DPOConfigV2, DPOTechnique
+from rung.sim.techniques.grpo import GRPO, GRPOConfigV2, GRPOTechnique
+from rung.sim.techniques.orpo import ORPO, ORPOConfigV2, ORPOTechnique
+from rung.sim.techniques.ppo import PPO, PPOConfigV2, PPOTechnique
 
 
 class TestCoreTypes(unittest.TestCase):
@@ -292,23 +287,23 @@ class TestExperimentalStubsAreMarked(unittest.TestCase):
     """The 4 stubs must declare themselves experimental and emit a FutureWarning."""
 
     def test_stubs_are_marked(self):
-        from techniques.ipo import IPO
-        from techniques.rlaif import RLAIF
-        from techniques.simpo import SimPO
-        from techniques.spin import SPIN
+        from rung.sim.techniques.ipo import IPO
+        from rung.sim.techniques.rlaif import RLAIF
+        from rung.sim.techniques.simpo import SimPO
+        from rung.sim.techniques.spin import SPIN
         for cls in (RLAIF, SPIN, SimPO, IPO):
             self.assertTrue(cls.is_experimental, f"{cls.__name__} should be experimental")
 
     def test_real_techniques_are_not_marked(self):
-        from techniques.dpo import DPO
-        from techniques.grpo import GRPO
-        from techniques.orpo import ORPO
-        from techniques.ppo import PPO
+        from rung.sim.techniques.dpo import DPO
+        from rung.sim.techniques.grpo import GRPO
+        from rung.sim.techniques.orpo import ORPO
+        from rung.sim.techniques.ppo import PPO
         for cls in (DPO, GRPO, PPO, ORPO):
             self.assertFalse(cls.is_experimental, f"{cls.__name__} should NOT be experimental")
 
     def test_stub_instantiation_warns(self):
-        from techniques.rlaif import RLAIF
+        from rung.sim.techniques.rlaif import RLAIF
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
             RLAIF()

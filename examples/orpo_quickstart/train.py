@@ -1,6 +1,6 @@
 """Standalone ORPO quickstart — programmatic entry point.
 
-Mirrors `agentic-train run examples/orpo_quickstart/run.yaml --backend local`
+Mirrors `rung sim run examples/orpo_quickstart/run.yaml --backend local`
 but does it via the public Python API so the moving parts are visible in
 one screen of code:
 
@@ -31,11 +31,11 @@ from pathlib import Path
 
 # Side-effect imports register backends + techniques. Order matters: the
 # registries are empty until each module loads.
-import backends  # noqa: F401  - registers LocalBackend under "local"
-import techniques  # noqa: F401  - registers every priority-1/2/3 technique
-from backends.local import make_job
-from core.registry import get_backend
-from pipeline.config import PipelineConfig
+import rung.sim.backends
+import rung.sim.techniques  # noqa: F401  - registers every priority-1/2/3 technique
+from rung.sim.backends.local import make_job
+from rung.sim.core.registry import get_backend
+from rung.sim.pipeline.config import PipelineConfig
 
 DEFAULT_SPEC = Path(__file__).with_name("run.yaml")
 

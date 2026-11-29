@@ -56,4 +56,5 @@ chroma/
 # Self-learning runs: keep results, charts and examples; not adapter weights or smoke/tuning runs
 runs/*/adapter/
 runs/smoke*/
+runs/demo-toy/
 runs/*.log

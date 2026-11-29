@@ -1,12 +1,8 @@
 """Tests for pipeline configuration and orchestration."""
 
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from pipeline.config import PipelineConfig
+from rung.sim.pipeline.config import PipelineConfig
 
 
 class TestPipelineConfig(unittest.TestCase):
