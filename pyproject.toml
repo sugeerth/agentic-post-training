@@ -35,6 +35,9 @@ rung = "rung.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+rung = ["ui/*.html"]
+
 [project.entry-points."rung.techniques"]
 # Built-in techniques register themselves via `@register_technique` on import.
 # Third-party plug-ins can register here without forking the repo.

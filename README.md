@@ -57,6 +57,7 @@ Each step on its own:
 | `rung eval --adapter runs/my-run/adapter --out after.json` | evaluates trained weights on the same suite |
 | `rung compare before.json after.json` | paired verdict; refuses if the two files answered different questions |
 | `rung ask --adapter runs/my-run/adapter --question "..."` | one question, base vs trained, side by side |
+| `rung ui runs/my-run` | builds the run viewer web page (`docs/results.html`): verdict, every problem, curves, agent log |
 | `rung publish runs/my-run` | updates the web demo's data |
 
 How the comparison is made (`src/rung/evals/compare.py`):
@@ -86,6 +87,8 @@ Suite `calc-v1`, greedy decoding. Reproduce the table from the committed eval fi
 Calculator calls per problem went from 0.97 to 2.50: the base model often answers after its first calculation and
 drops the remaining steps; after self-learning it keeps calling the tool until every step is done.
 Full report: [`runs/qwen0.5b-selflearn/REPORT.md`](runs/qwen0.5b-selflearn/REPORT.md).
+Browse the run in the [run viewer](https://sugeerth.github.io/agentic-post-training/results.html): the verdict, a map of all
+120 problems, both attempts at each one side by side, the training curves and the agents' message log.
 The [web demo](https://sugeerth.github.io/agentic-post-training/demo.html) replays every held-out problem and the
 agents' message log.
 
@@ -167,9 +170,10 @@ src/rung/
   selflearn/      the loop: agents, coordinator, curriculum, tasks, tools, verifier, report
     backends/     mlx (real LLM) and toy (pure Python)
   evals/          suites, runner, before/after comparison
+  ui/             run viewer page (`rung ui`)
   sim/            simulated pipeline (agents, techniques, pipeline, optimization, core, backends)
 runs/             one folder per named run; the committed real run is runs/qwen0.5b-selflearn
-tests/            118 tests, no model or GPU needed
+tests/            119 tests, no model or GPU needed
 docs/             GitHub Pages demo; docs/history has the old audit and plan
 examples/         scripts for the simulated pipeline
 notebooks/        Colab and Kaggle notebooks (self-contained)

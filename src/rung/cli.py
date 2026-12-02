@@ -6,6 +6,7 @@
   rung compare RUN | BEFORE AFTER        paired before/after verdict; --min-gain turns it into a pass/fail gate
   rung suites                            list the named eval suites
   rung report RUN                        REPORT.md + report.png for a run
+  rung ui RUN                            web page for a run: verdict, every problem, curves, agent log (docs/)
   rung ask --adapter DIR --question Q    one question, base model vs trained, side by side
   rung publish RUN                       push a run's data to the web demo (docs/)
   rung sim ...                           the older simulated pipeline (no real training)
@@ -88,6 +89,13 @@ def _report(args) -> int:
     return 0
 
 
+def _ui(args) -> int:
+    from rung.ui import build
+    page = build(Path(args.run), Path(args.out))
+    print(f"{page}  (view it with: python3 -m http.server -d {page.parent}  then open /results.html)")
+    return 0
+
+
 def _publish(args) -> int:
     from rung.selflearn.publish import build
     print(build(Path(args.run)))
@@ -145,6 +153,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("run")
     p.add_argument("--no-chart", action="store_true", help="skip report.png (no matplotlib needed)")
     p.set_defaults(func=_report)
+
+    p = sub.add_parser("ui", help="web page for a run")
+    p.add_argument("run")
+    p.add_argument("--out", default="docs", help="folder to write results.html and results.json into")
+    p.set_defaults(func=_ui)
 
     p = sub.add_parser("publish", help="update the web demo's data from a run")
     p.add_argument("run")

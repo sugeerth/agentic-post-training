@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Rung Run Viewer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: a results sheet read top to bottom. Verdict first, then the ladder of levels beside a map of
+   every problem, then one problem at a time, then how training went. Charts sit on the page, not in cards. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --line: #dfe3ea; --line-soft: #ebeef3;
+  --fg: #141a24; --fg-2: #56607080; --muted: #5a6474; --faint: #8a93a3;
+  --accent: #257de0; --accent-ink: #1b64be; --accent-soft: #e6f0fc;
+  --before: #8a93a3;
+  --good: #0aac23; --good-ink: #006c10; --good-soft: #e3f5e6;
+  --bad: #dc3c3d; --bad-ink: #b42a2b; --bad-soft: #fbe7e7;
+  --same-right: #b9c4d6; --code-bg: #f1f3f7;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141b; --surface: #171c25; --line: #2a3140; --line-soft: #212835;
+    --fg: #e8ecf2; --muted: #a0a9b8; --faint: #747e8f;
+    --accent: #338ced; --accent-ink: #6aabf1; --accent-soft: #16283f;
+    --before: #747e8f;
+    --good: #0aac23; --good-ink: #53c556; --good-soft: #12301a;
+    --bad: #dc3c3d; --bad-ink: #f08080; --bad-soft: #3a1a1c;
+    --same-right: #46536a; --code-bg: #1d232e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141b; --surface: #171c25; --line: #2a3140; --line-soft: #212835;
+  --fg: #e8ecf2; --muted: #a0a9b8; --faint: #747e8f;
+  --accent: #338ced; --accent-ink: #6aabf1; --accent-soft: #16283f;
+  --before: #747e8f;
+  --good: #0aac23; --good-ink: #53c556; --good-soft: #12301a;
+  --bad: #dc3c3d; --bad-ink: #f08080; --bad-soft: #3a1a1c;
+  --same-right: #46536a; --code-bg: #1d232e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+p { margin: 0; }
+.sub { color: var(--muted); font-size: 0.9rem; max-width: 65ch; }
+.num { font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 1.25rem; }
+.brand svg { display: block; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 0.85rem; }
+.meta b { color: var(--fg); font-weight: 500; }
+.meta code { font-family: var(--mono); font-size: 0.8rem; }
+
+/* verdict */
+.verdict { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px;
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px 40px; align-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em;
+  text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
+.pill.good { background: var(--good-soft); color: var(--good-ink); }
+.pill.bad { background: var(--bad-soft); color: var(--bad-ink); }
+.pill.flat { background: var(--line-soft); color: var(--muted); }
+.hero { font-family: var(--display); font-weight: 700; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.05;
+  letter-spacing: -0.03em; margin: 14px 0 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.3em; }
+.hero .from { color: var(--faint); }
+.hero .arrow { color: var(--faint); font-weight: 500; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; margin: 0; }
+.facts dt { color: var(--muted); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.facts dd { margin: 2px 0 0; font-family: var(--display); font-weight: 600; font-size: 1.35rem; }
+.facts dd small { font-family: var(--body); font-weight: 400; font-size: 0.8rem; color: var(--muted); display: block; }
+
+/* two-up */
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+.block { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.sw.line { height: 3px; border-radius: 2px; width: 16px; }
+.sw.ring { background: var(--surface); border: 2.5px solid var(--before); border-radius: 50%; }
+.sw.dot { background: var(--accent); border-radius: 50%; }
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+svg.chart text { font-family: var(--body); font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+svg.chart text.strong { fill: var(--fg); font-weight: 600; }
+svg.chart .grid { stroke: var(--line-soft); stroke-width: 1; }
+svg.chart .axis { stroke: var(--line); stroke-width: 1; }
+
+/* problem map */
+.map { display: grid; grid-template-columns: 26px repeat(20, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.map .lv { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cell { aspect-ratio: 1; border-radius: 3px; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center;
+  font-size: 10px; font-weight: 700; line-height: 1; color: #ffffff; min-width: 0; }
+.cell.fixed { background: var(--good); }
+.cell.broken { background: var(--bad); }
+.cell.right { background: var(--same-right); }
+.cell.wrong { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); }
+.cell:hover { filter: brightness(1.12); }
+.cell.sel { outline: 2px solid var(--fg); outline-offset: 1px; }
+.sw.fixed { background: var(--good); } .sw.broken { background: var(--bad); } .sw.right { background: var(--same-right); }
+.sw.wrong { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
+
+/* explorer */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 0.85rem;
+  cursor: pointer; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.chip .n { font-variant-numeric: tabular-nums; opacity: 0.7; margin-left: 4px; }
+.spacer { flex: 1; }
+.nav { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.nav button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; width: 34px; height: 32px; cursor: pointer; }
+.nav button:disabled { opacity: 0.4; cursor: default; }
+.problem { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.problem .head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 0.85rem; color: var(--muted); }
+.problem .q { font-size: 1.02rem; max-width: 75ch; }
+.sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.side { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.side h3 { font-family: var(--body); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mark { font-size: 0.78rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.mark.ok { color: var(--good-ink); } .mark.no { color: var(--bad-ink); }
+.trace { background: var(--code-bg); border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 0.82rem; line-height: 1.6;
+  display: flex; flex-direction: column; gap: 2px; overflow-x: auto; flex: 1; }
+.trace .row { display: flex; gap: 10px; white-space: pre-wrap; word-break: break-word; }
+.trace .tag { flex: none; width: 4.2em; color: var(--faint); }
+.trace .res { color: var(--muted); }
+.trace .ans { font-weight: 500; }
+.trace .none { color: var(--faint); font-style: italic; }
+
+/* log */
+.log { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; max-height: 420px; overflow-y: auto; }
+.log .msg { display: grid; grid-template-columns: 52px 190px minmax(0, 1fr); gap: 12px; padding: 7px 16px; border-bottom: 1px solid var(--line-soft); font-size: 0.85rem; }
+.log .msg:last-child { border-bottom: 0; }
+.log .t { font-family: var(--mono); font-size: 0.75rem; color: var(--faint); padding-top: 2px; }
+.log .who { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log .who span { color: var(--faint); font-weight: 400; }
+.log .txt { color: var(--muted); overflow-wrap: anywhere; }
+
+.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--fg); color: var(--bg); border-radius: 8px; padding: 8px 10px;
+  font-size: 0.8rem; line-height: 1.45; max-width: 260px; font-variant-numeric: tabular-nums; }
+.tip b { font-weight: 600; }
+.note { color: var(--faint); font-size: 0.8rem; }
+#state { color: var(--muted); padding: 40px 0; }
+
+@media (max-width: 760px) {
+  .verdict, .two, .sides { grid-template-columns: minmax(0, 1fr); }
+  .verdict { padding: 20px; }
+  .log .msg { grid-template-columns: 44px minmax(0, 1fr); }
+  .log .txt { grid-column: 2; }
+  .map { grid-template-columns: 20px repeat(20, minmax(0, 1fr)); gap: 2px; }
+  .cell { font-size: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) { .cell, .chip { transition: filter .12s, background-color .12s; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 2v22M17 2v22"/><path d="M5 20h12M5 13h12" opacity=".35"/><path d="M5 6h12" stroke="var(--accent)"/></g></svg>
+      Rung
+    </div>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <p id="state">Loading the run…</p>
+
+  <main id="main" hidden style="display:flex;flex-direction:column;gap:40px">
+    <section class="verdict" aria-label="Verdict">
+      <div>
+        <span class="pill" id="pill"></span>
+        <div class="hero num"><span class="from" id="hFrom"></span><span class="arrow">→</span><span id="hTo"></span></div>
+        <p class="sub" id="hSub"></p>
+      </div>
+      <dl class="facts num" id="facts"></dl>
+    </section>
+
+    <div class="two">
+      <section class="block">
+        <h2>Accuracy by level</h2>
+        <p class="sub">A level is the number of steps in the problem. Each row is one rung: where the model stood before, and where it stands after.</p>
+        <div class="legend"><span><i class="sw ring"></i>before</span><span><i class="sw dot"></i>after</span></div>
+        <svg class="chart" id="ladder" role="img" aria-label="Accuracy before and after, by level"></svg>
+      </section>
+      <section class="block">
+        <h2>Every problem, before and after</h2>
+        <p class="sub">One square per held-out problem, grouped by level. Select a square to read both attempts.</p>
+        <div class="legend" id="mapLegend"></div>
+        <div class="map" id="map"></div>
+      </section>
+    </div>
+
+    <section class="block" id="explorer">
+      <h2>Read the attempts</h2>
+      <div class="bar">
+        <div class="bar" id="filters" role="group" aria-label="Filter problems"></div>
+        <span class="spacer"></span>
+        <div class="nav"><button id="prev" aria-label="Previous problem">←</button><span class="num" id="pos"></span><button id="next" aria-label="Next problem">→</button></div>
+      </div>
+      <article class="problem" id="problem"></article>
+    </section>
+
+    <div class="two">
+      <section class="block">
+        <h2>Training reward</h2>
+        <p class="sub">Share of sampled practice attempts that were correct at each step. Practice gets harder as the model improves, so this is not the eval score.</p>
+        <div class="legend"><span><i class="sw line" style="background:var(--same-right)"></i>per step</span><span><i class="sw line" style="background:var(--accent)"></i>5-step mean</span></div>
+        <svg class="chart" id="reward" role="img" aria-label="Training reward per step"></svg>
+      </section>
+      <section class="block">
+        <h2>What it chose to practise</h2>
+        <p class="sub">The model's own running estimate of its success rate per level. It practises most where the estimate is near 50%.</p>
+        <div class="legend"><span>Each panel runs from step 1 to the last step, 0% to 100%; the dashed line is 50%.</span></div>
+        <svg class="chart" id="curriculum" role="img" aria-label="Estimated success rate per level over training"></svg>
+      </section>
+    </div>
+
+    <section class="block">
+      <h2>Agent log</h2>
+      <p class="sub">Every message the five agents and the coordinator sent during the run.</p>
+      <div class="bar" id="logFilters" role="group" aria-label="Filter messages by sender"></div>
+      <div class="log" id="log" tabindex="0"></div>
+    </section>
+
+    <p class="note" id="foot"></p>
+  </main>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+  var pct = function (x, d) { return (100 * x).toFixed(d == null ? 1 : d) + "%"; };
+  var short = function (x) { var v = Math.round(1000 * x) / 10; return (v % 1 ? v.toFixed(1) : v.toFixed(0)) + "%"; };
+  var pts = function (x) { return (x >= 0 ? "+" : "−") + Math.abs(100 * x).toFixed(1); };
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    for (var k in attrs || {}) { if (k === "class") n.className = attrs[k]; else n.setAttribute(k, attrs[k]); }
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function s(tag, attrs, text) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs || {}) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  var tip = $("tip");
+  function showTip(evt, lines) {
+    tip.textContent = "";
+    lines.forEach(function (l, i) {
+      var row = el("div");
+      if (i === 0) row.appendChild(el("b", null, l)); else row.textContent = l;
+      tip.appendChild(row);
+    });
+    tip.hidden = false;
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    var x = Math.min(window.innerWidth - w - 8, Math.max(8, evt.clientX + 14));
+    var y = evt.clientY - h - 12; if (y < 8) y = evt.clientY + 18;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+
+  fetch("results.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(render)
+    .catch(function (e) { $("state").textContent = "Could not load results.json (" + e.message + "). Generate it with: rung ui runs/<run>"; });
+
+  function outcome(p) { return p.after_ok ? (p.before_ok ? "right" : "fixed") : (p.before_ok ? "broken" : "wrong"); }
+  var LABEL = { fixed: "Fixed", broken: "Broken", right: "Right both times", wrong: "Wrong both times" };
+  var GLYPH = { fixed: "+", broken: "×", right: "", wrong: "" };
+
+  function render(D) {
+    var c = D.compare, P = D.problems;
+    P.forEach(function (p, i) { p.i = i; p.outcome = outcome(p); });
+    document.title = "Rung Run Viewer";
+
+    // header
+    var meta = $("meta");
+    [["Run", D.run], ["Model", D.model], ["Steps", D.steps], D.minutes ? ["Time", D.minutes + " min"] : null].forEach(function (m) {
+      if (!m) return; var sp = el("span", null, m[0] + " "); sp.appendChild(el("b", null, String(m[1]))); meta.appendChild(sp);
+    });
+    var suite = el("span", null, "Suite "); suite.appendChild(el("b", null, c.suite.name + " "));
+    suite.appendChild(el("code", null, c.suite.fingerprint)); meta.appendChild(suite);
+
+    // verdict
+    var cls = c.verdict === "improved" ? "good" : c.verdict === "regressed" ? "bad" : "flat";
+    var pill = $("pill"); pill.className = "pill " + cls;
+    pill.textContent = (cls === "good" ? "▲ " : cls === "bad" ? "▼ " : "● ") + c.verdict;
+    $("hFrom").textContent = pct(c.before); $("hTo").textContent = pct(c.after);
+    $("hSub").textContent = "Accuracy on " + c.n + " held-out problems, greedy decoding, the same questions before and after self-learning.";
+    var p = c.p_value < 1e-4 ? "< 0.0001" : c.p_value.toFixed(4);
+    [["Gain", pts(c.gain) + " pts", "after minus before"],
+     ["95% interval", pts(c.ci95[0]) + " to " + pts(c.ci95[1]), "paired bootstrap over problems"],
+     ["Fixed / broken", c.fixed + " / " + c.broken, "problems whose outcome changed"],
+     ["p-value", p, "exact McNemar test"]].forEach(function (f) {
+      $("facts").appendChild(el("dt", null, f[0]));
+      var dd = el("dd", null, f[1]); dd.appendChild(el("small", null, f[2]));
+      var wrap = el("div"); wrap.appendChild($("facts").lastChild); wrap.appendChild(dd); $("facts").appendChild(wrap);
+    });
+
+    ladder(D); map(D); explorer(D); training(D); log(D);
+    $("foot").textContent = "Tool calls per problem: " + c.calls[0].toFixed(2) + " before, " + c.calls[1].toFixed(2) + " after. "
+      + (D.backend === "toy" ? "This run used the toy policy (5 parameters), not a language model. " : "")
+      + "Generated by rung ui from the run's own eval files.";
+    $("state").hidden = true; $("main").hidden = false;
+  }
+
+  /* ---- ladder: dumbbell per level ---- */
+  function ladder(D) {
+    var svg = $("ladder"), c = D.compare;
+    var rows = [{ label: "All", n: c.n, before: c.before, after: c.after, fixed: c.fixed, broken: c.broken, all: true }]
+      .concat(c.by_level.map(function (r) { return { label: "Level " + r.level, n: r.n, before: r.before, after: r.after, fixed: r.fixed, broken: r.broken }; }));
+    var W = 520, L = 64, R = 44, rowH = 40, top = 8, H = top + rows.length * rowH + 26, pw = W - L - R;
+    var x = function (v) { return L + v * pw; };
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (g) {
+      svg.appendChild(s("line", { class: "grid", x1: x(g), x2: x(g), y1: top, y2: H - 22 }));
+      svg.appendChild(s("text", { x: x(g), y: H - 6, "text-anchor": "middle" }, pct(g, 0)));
+    });
+    rows.forEach(function (r, i) {
+      var y = top + i * rowH + rowH / 2, up = r.after >= r.before;
+      if (r.all) svg.appendChild(s("line", { class: "axis", x1: 0, x2: W, y1: top + rowH, y2: top + rowH }));
+      svg.appendChild(s("text", { x: 0, y: y + 4, class: r.all ? "strong" : "" }, r.label));
+      svg.appendChild(s("line", { x1: x(r.before), x2: x(r.after), y1: y, y2: y, stroke: "var(--accent)", "stroke-width": 3, "stroke-linecap": "round", opacity: 0.35 }));
+      svg.appendChild(s("circle", { cx: x(r.before), cy: y, r: 5.5, fill: "var(--bg)", stroke: "var(--before)", "stroke-width": 2.5 }));
+      svg.appendChild(s("circle", { cx: x(r.after), cy: y, r: 6.5, fill: "var(--accent)", stroke: "var(--bg)", "stroke-width": 2 }));
+      var gap = Math.abs(x(r.after) - x(r.before));
+      if (gap > 2) svg.appendChild(s("text", { x: x(r.before) + (up ? -11 : 11), y: y + 4, "text-anchor": up ? "end" : "start" }, short(r.before)));
+      svg.appendChild(s("text", { x: x(r.after) + (up ? 12 : -12), y: y + 4, "text-anchor": up ? "start" : "end", class: "strong" }, short(r.after)));
+      var hit = s("rect", { x: 0, y: y - rowH / 2, width: W, height: rowH, fill: "transparent" });
+      hit.addEventListener("mousemove", function (e) {
+        showTip(e, [r.label + " (" + r.n + " problems)", "Before " + pct(r.before) + ", after " + pct(r.after), "Fixed " + r.fixed + ", broken " + r.broken]);
+      });
+      hit.addEventListener("mouseleave", hideTip);
+      svg.appendChild(hit);
+    });
+  }
+
+  /* ---- problem map ---- */
+  var select;  // set by explorer
+  function map(D) {
+    var P = D.problems, box = $("map"), counts = { fixed: 0, broken: 0, right: 0, wrong: 0 };
+    P.forEach(function (p) { counts[p.outcome]++; });
+    ["fixed", "broken", "right", "wrong"].forEach(function (k) {
+      var sp = el("span"); sp.appendChild(el("i", { class: "sw " + k })); sp.appendChild(document.createTextNode(LABEL[k] + " " + counts[k])); $("mapLegend").appendChild(sp);
+    });
+    D.levels.forEach(function (lv) {
+      box.appendChild(el("span", { class: "lv" }, "L" + lv));
+      var row = P.filter(function (p) { return p.level === lv; });
+      for (var j = 0; j < 20; j++) {
+        var p = row[j];
+        if (!p) { box.appendChild(el("span")); continue; }
+        (function (p) {
+          var b = el("button", { class: "cell " + p.outcome, id: "cell" + p.i, "aria-label": "Level " + p.level + " problem, " + LABEL[p.outcome].toLowerCase() }, GLYPH[p.outcome]);
+          b.addEventListener("click", function () { select(p.i, true); });
+          b.addEventListener("mousemove", function (e) { showTip(e, [LABEL[p.outcome], "Level " + p.level + ", answer " + p.answer, "Tool calls " + p.before_calls + " → " + p.after_calls]); });
+          b.addEventListener("mouseleave", hideTip);
+          box.appendChild(b);
+        })(p);
+      }
+    });
+  }
+
+  /* ---- explorer ---- */
+  function trace(text) {
+    var box = el("div", { class: "trace" });
+    var re = /<(calc|result|answer)>([\s\S]*?)<\/\1>/g, m, last = 0, any = false;
+    function plain(t) { t = t.trim(); if (t) { var r = el("div", { class: "row" }); r.appendChild(el("span", { class: "tag" }, "text")); r.appendChild(el("span", null, t)); box.appendChild(r); any = true; } }
+    while ((m = re.exec(text))) {
+      plain(text.slice(last, m.index)); last = re.lastIndex; any = true;
+      var r = el("div", { class: "row " + (m[1] === "result" ? "res" : m[1] === "answer" ? "ans" : "") });
+      r.appendChild(el("span", { class: "tag" }, m[1] === "calc" ? "calc" : m[1] === "result" ? "  =" : "answer"));
+      r.appendChild(el("span", null, m[2].trim()));
+      box.appendChild(r);
+    }
+    plain(text.slice(last));
+    if (!/<answer>/.test(text)) box.appendChild(el("div", { class: "row none" }, any ? "No final answer given." : "No output."));
+    return box;
+  }
+  function explorer(D) {
+    var P = D.problems, filter = "fixed", list = [], cur = 0;
+    var defs = [["all", "All"], ["fixed", "Fixed"], ["broken", "Broken"], ["wrong", "Wrong both times"], ["right", "Right both times"]];
+    function count(k) { return k === "all" ? P.length : P.filter(function (p) { return p.outcome === k; }).length; }
+    if (!count("fixed")) filter = "all";
+    defs.forEach(function (d) {
+      var b = el("button", { class: "chip", id: "f-" + d[0], "aria-pressed": "false" }, d[1]);
+      b.appendChild(el("span", { class: "n" }, String(count(d[0]))));
+      b.addEventListener("click", function () { setFilter(d[0], 0); });
+      $("filters").appendChild(b);
+    });
+    function setFilter(k, idx) {
+      filter = k;
+      list = P.filter(function (p) { return k === "all" || p.outcome === k; });
+      if (k !== "all") list.sort(function (a, b) { return b.level - a.level || a.i - b.i; });
+      defs.forEach(function (d) { $("f-" + d[0]).setAttribute("aria-pressed", String(d[0] === k)); });
+      cur = Math.max(0, Math.min(idx, list.length - 1)); show();
+    }
+    function show() {
+      var box = $("problem"); box.textContent = "";
+      Array.prototype.forEach.call(document.querySelectorAll(".cell.sel"), function (n) { n.classList.remove("sel"); });
+      $("pos").textContent = list.length ? (cur + 1) + " of " + list.length : "0 of 0";
+      $("prev").disabled = cur <= 0; $("next").disabled = cur >= list.length - 1;
+      if (!list.length) { box.appendChild(el("p", { class: "sub" }, "No problems in this group.")); return; }
+      var p = list[cur], cell = $("cell" + p.i); if (cell) cell.classList.add("sel");
+      var head = el("div", { class: "head" });
+      head.appendChild(el("span", { class: "pill " + (p.outcome === "fixed" ? "good" : p.outcome === "broken" ? "bad" : "flat") }, LABEL[p.outcome]));
+      head.appendChild(el("span", null, "Level " + p.level));
+      head.appendChild(el("span", { class: "num" }, "Correct answer " + p.answer));
+      box.appendChild(head);
+      box.appendChild(el("p", { class: "q" }, p.question));
+      var sides = el("div", { class: "sides" });
+      [["Before", p.before, p.before_ok, p.before_calls], ["After self-learning", p.after, p.after_ok, p.after_calls]].forEach(function (x) {
+        var side = el("div", { class: "side" }), h = el("h3", null, x[0]);
+        h.appendChild(el("span", { class: "mark " + (x[2] ? "ok" : "no") }, (x[2] ? "✓ correct" : "✗ wrong") + " · " + x[3] + (x[3] === 1 ? " call" : " calls")));
+        side.appendChild(h); side.appendChild(trace(x[1])); sides.appendChild(side);
+      });
+      box.appendChild(sides);
+    }
+    $("prev").addEventListener("click", function () { if (cur > 0) { cur--; show(); } });
+    $("next").addEventListener("click", function () { if (cur < list.length - 1) { cur++; show(); } });
+    select = function (i, scroll) {
+      var p = P[i], k = filter === "all" || filter === p.outcome ? filter : p.outcome;
+      setFilter(k, 0); cur = list.indexOf(p); show();
+      if (scroll) $("explorer").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    };
+    setFilter(filter, 0);
+  }
+
+  /* ---- line charts ---- */
+  function lineChart(svg, series, tipFn) {
+    var n = series[0].values.length, W = 520, H = 250, L = 38, R = 12, T = 10, B = 28, pw = W - L - R, ph = H - T - B;
+    var x = function (i) { return L + (n > 1 ? i / (n - 1) : 0.5) * pw; }, y = function (v) { return T + (1 - v) * ph; };
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (g) {
+      svg.appendChild(s("line", { class: g === 0 ? "axis" : "grid", x1: L, x2: W - R, y1: y(g), y2: y(g) }));
+      svg.appendChild(s("text", { x: L - 8, y: y(g) + 4, "text-anchor": "end" }, pct(g, 0)));
+    });
+    var ticks = [1], stepT = n > 40 ? 10 : n > 12 ? 5 : 1; for (var t = stepT; t <= n; t += stepT) if (t !== 1) ticks.push(t);
+    ticks.forEach(function (t) { svg.appendChild(s("text", { x: x(t - 1), y: H - 8, "text-anchor": "middle" }, String(t))); });
+    series.forEach(function (se) {
+      var d = se.values.map(function (v, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); }).join("");
+      svg.appendChild(s("path", { d: d, fill: "none", stroke: se.color, "stroke-width": se.width || 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    });
+    var cross = s("line", { y1: T, y2: T + ph, stroke: "var(--faint)", "stroke-width": 1, visibility: "hidden" });
+    svg.appendChild(cross);
+    var dots = series.map(function (se) { var c = s("circle", { r: 4, fill: se.color, stroke: "var(--bg)", "stroke-width": 2, visibility: "hidden" }); svg.appendChild(c); return c; });
+    var hit = s("rect", { x: L, y: T, width: pw, height: ph, fill: "transparent" });
+    hit.addEventListener("mousemove", function (e) {
+      var r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+      var i = Math.max(0, Math.min(n - 1, Math.round((px - L) / pw * (n - 1))));
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+      dots.forEach(function (c, k) { c.setAttribute("cx", x(i)); c.setAttribute("cy", y(series[k].values[i])); c.setAttribute("visibility", "visible"); });
+      showTip(e, tipFn(i));
+    });
+    hit.addEventListener("mouseleave", function () { cross.setAttribute("visibility", "hidden"); dots.forEach(function (c) { c.setAttribute("visibility", "hidden"); }); hideTip(); });
+    svg.appendChild(hit);
+  }
+  function training(D) {
+    var T = D.training; if (!T.length) return;
+    var raw = T.map(function (t) { return t.reward; }), k = 5;
+    var mean = raw.map(function (_, i) { var a = raw.slice(Math.max(0, i - k + 1), i + 1); return a.reduce(function (p, q) { return p + q; }, 0) / a.length; });
+    lineChart($("reward"), [{ values: raw, color: "var(--same-right)", width: 1.5 }, { values: mean, color: "var(--accent)", width: 2.5 }], function (i) {
+      return ["Step " + (i + 1), "Reward " + pct(raw[i]), "5-step mean " + pct(mean[i]), "Groups with signal " + T[i].informative + " of " + T[i].groups];
+    });
+    multiples($("curriculum"), D.levels.map(function (lv, j) { return { name: "Level " + lv, values: T.map(function (t) { return t.p[j]; }) }; }));
+  }
+  /* one small panel per level, same scale: six overlaid lines were unreadable */
+  function multiples(svg, series) {
+    var cols = 3, rowsN = Math.ceil(series.length / cols), W = 520, pwid = 156, gapX = (W - cols * pwid) / (cols - 1), ph = 74, head = 22, gapY = 22;
+    var H = rowsN * (head + ph) + (rowsN - 1) * gapY + 4;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    series.forEach(function (se, k) {
+      var n = se.values.length, x0 = (k % cols) * (pwid + gapX), y0 = Math.floor(k / cols) * (head + ph + gapY) + head;
+      var x = function (i) { return x0 + (n > 1 ? i / (n - 1) : 0.5) * pwid; }, y = function (v) { return y0 + (1 - v) * ph; };
+      var first = se.values[0], last = se.values[n - 1];
+      svg.appendChild(s("text", { x: x0, y: y0 - 8, class: "strong" }, se.name));
+      svg.appendChild(s("text", { x: x0 + pwid, y: y0 - 8, "text-anchor": "end" }, pct(first, 0) + " → " + pct(last, 0)));
+      svg.appendChild(s("rect", { x: x0, y: y0, width: pwid, height: ph, fill: "var(--surface)", stroke: "var(--line-soft)", rx: 4 }));
+      svg.appendChild(s("line", { x1: x0, x2: x0 + pwid, y1: y(0.5), y2: y(0.5), stroke: "var(--line)", "stroke-dasharray": "3 3" }));
+      var line = se.values.map(function (v, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); }).join("");
+      svg.appendChild(s("path", { d: line + "L" + x(n - 1) + " " + y(0) + "L" + x(0) + " " + y(0) + "Z", fill: "var(--accent)", opacity: 0.12 }));
+      svg.appendChild(s("path", { d: line, fill: "none", stroke: "var(--accent)", "stroke-width": 1.75, "stroke-linejoin": "round" }));
+      var dot = s("circle", { r: 3.5, fill: "var(--accent)", stroke: "var(--bg)", "stroke-width": 1.5, cx: x(n - 1), cy: y(last) });
+      svg.appendChild(dot);
+      var hit = s("rect", { x: x0, y: y0, width: pwid, height: ph, fill: "transparent" });
+      hit.addEventListener("mousemove", function (e) {
+        var r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+        var i = Math.max(0, Math.min(n - 1, Math.round((px - x0) / pwid * (n - 1))));
+        dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(se.values[i]));
+        showTip(e, [se.name, "Step " + (i + 1), "Estimated success " + pct(se.values[i], 0)]);
+      });
+      hit.addEventListener("mouseleave", function () { dot.setAttribute("cx", x(n - 1)); dot.setAttribute("cy", y(last)); hideTip(); });
+      svg.appendChild(hit);
+    });
+  }
+
+  /* ---- log ---- */
+  function log(D) {
+    var M = D.messages, senders = [], who = "all";
+    M.forEach(function (m) { if (senders.indexOf(m.from) < 0) senders.push(m.from); });
+    function clock(t) { var mm = Math.floor(t / 60), ss = Math.floor(t % 60); return (mm < 10 ? "0" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss; }
+    function draw() {
+      var box = $("log"); box.textContent = "";
+      M.forEach(function (m) {
+        if (who !== "all" && m.from !== who) return;
+        var row = el("div", { class: "msg" });
+        row.appendChild(el("span", { class: "t" }, clock(m.t)));
+        var w = el("span", { class: "who" }, m.from + " "); w.appendChild(el("span", null, "→ " + m.to)); row.appendChild(w);
+        row.appendChild(el("span", { class: "txt" }, m.text));
+        box.appendChild(row);
+      });
+      Array.prototype.forEach.call($("logFilters").children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.who === who)); });
+    }
+    ["all"].concat(senders).forEach(function (sn) {
+      var b = el("button", { class: "chip", "aria-pressed": "false" }, sn === "all" ? "All" : sn);
+      b.dataset.who = sn;
+      b.appendChild(el("span", { class: "n" }, String(sn === "all" ? M.length : M.filter(function (m) { return m.from === sn; }).length)));
+      b.addEventListener("click", function () { who = sn; draw(); });
+      $("logFilters").appendChild(b);
+    });
+    draw();
+  }
+})();
+</script>
+</body>
+</html>

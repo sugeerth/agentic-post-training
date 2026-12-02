@@ -103,3 +103,13 @@ def test_mlx_backend_fails_with_a_clear_message_when_mlx_is_missing(tmp_path):
             run(Config(backend="mlx", name="x"), root=tmp_path, echo=False)
     else:
         pytest.skip("mlx is installed")
+
+
+def test_run_viewer_builds_a_page_and_its_data_from_a_run(tmp_path):
+    from rung.ui import build
+    page = build(REAL_RUN, tmp_path)
+    data = json.loads((tmp_path / "results.json").read_text())
+    assert page.read_text().startswith("<!doctype html>") and "results.json" in page.read_text()
+    assert len(data["problems"]) == 120 and len(data["training"]) == 60 and data["messages"]
+    assert data["compare"]["fixed"] == 29 and data["compare"]["suite"]["name"] == "calc-v1"
+    assert sum(p["after_ok"] and not p["before_ok"] for p in data["problems"]) == 29
