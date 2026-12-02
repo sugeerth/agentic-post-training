@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentic-post-training"
+name = "rung"
 version = "0.1.0"
-description = "Agentic framework for LLM post-training with autonomous agent coordination"
+description = "Rung: self-learning agentic RL post-training with measured before/after evals"
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
@@ -21,35 +21,30 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
-dependencies = [
-    "torch>=2.0",
-    "transformers>=4.40",
-    "datasets>=2.18",
-    "accelerate>=0.28",
-    "peft>=0.10",
-    "trl>=0.8",
-    "pyyaml>=6.0",
-    "pydantic>=2.5",
-]
+# Core install is light on purpose: the loop, the toy backend, the evals and `rung compare` run anywhere.
+dependencies = ["pyyaml>=6.0", "pydantic>=2.5"]
 
 [project.optional-dependencies]
-quantization = ["auto-gptq>=0.7", "autoawq>=0.2"]
-eval = ["lm-eval>=0.4"]
-all = ["agentic-post-training[quantization,eval]"]
-dev = ["pytest>=8.0", "pytest-cov>=4.1", "ruff>=0.3", "mypy>=1.8", "pre-commit>=3.6"]
+mlx = ["mlx-lm", "matplotlib>=3.8"]     # real training, Apple silicon
+torch = ["torch>=2.0"]                        # optional: real loss math in rung.sim.techniques
+dev = ["pytest>=8.0", "ruff>=0.3", "mypy>=1.8"]
 
 [project.scripts]
-agentic-train = "pipeline.cli:main"
+rung = "rung.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["core*", "agents*", "techniques*", "optimization*", "pipeline*", "backends*"]
+where = ["src"]
 
-[project.entry-points."agentic_post_training.techniques"]
+[tool.setuptools.package-data]
+rung = ["ui/*.html"]
+
+[project.entry-points."rung.techniques"]
 # Built-in techniques register themselves via `@register_technique` on import.
 # Third-party plug-ins can register here without forking the repo.
 
 [tool.ruff]
 target-version = "py310"
+src = ["src"]
 line-length = 100
 extend-exclude = [
     "notebooks",
@@ -70,9 +65,10 @@ ignore = [
 [tool.mypy]
 python_version = "3.10"
 strict = true
-files = ["core", "techniques/_base"]
+files = ["src/rung/sim/core", "src/rung/sim/techniques/_base"]
 # The rest of the codebase migrates to strict typing incrementally in Phase 3.
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
 addopts = "-ra -q"

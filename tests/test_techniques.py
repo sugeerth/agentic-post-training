@@ -1,13 +1,9 @@
 """Tests for post-training techniques."""
 
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from techniques import PRIORITY_1, PRIORITY_2, PRIORITY_3, TECHNIQUE_REGISTRY
-from techniques.base_technique import BaseTechnique
+from rung.sim.techniques import PRIORITY_1, PRIORITY_2, PRIORITY_3, TECHNIQUE_REGISTRY
+from rung.sim.techniques.base_technique import BaseTechnique
 
 
 class TestTechniqueRegistry(unittest.TestCase):

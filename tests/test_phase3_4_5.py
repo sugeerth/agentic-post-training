@@ -8,16 +8,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
 # Side-effect imports populate the registry.
-import backends  # noqa: F401
-import techniques  # noqa: F401
-from backends.local import LocalBackend, make_job
-from core import Backend, get_backend, list_backends
-from core.types import JobStatus
-from pipeline.cli import main as cli_main
-from pipeline.config import PipelineConfig
+import rung.sim.backends
+import rung.sim.techniques  # noqa: F401
+from rung.sim.backends.local import LocalBackend, make_job
+from rung.sim.core import Backend, get_backend, list_backends
+from rung.sim.core.types import JobStatus
+from rung.sim.pipeline.cli import main as cli_main
+from rung.sim.pipeline.config import PipelineConfig
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEMO_YAML = REPO_ROOT / "examples" / "orpo_quickstart" / "run.yaml"
@@ -148,7 +146,7 @@ class TestDemoArtifactsExist(unittest.TestCase):
     def test_readme_exists(self):
         readme = REPO_ROOT / "examples" / "orpo_quickstart" / "README.md"
         self.assertTrue(readme.exists())
-        self.assertIn("agentic-train", readme.read_text())
+        self.assertIn("rung sim", readme.read_text())
 
     def test_train_script_exists(self):
         train = REPO_ROOT / "examples" / "orpo_quickstart" / "train.py"
@@ -158,7 +156,7 @@ class TestDemoArtifactsExist(unittest.TestCase):
         mk = REPO_ROOT / "Makefile"
         self.assertTrue(mk.exists())
         body = mk.read_text()
-        for target in ("install", "test", "demo", "demo-dry"):
+        for target in ("install", "test", "demo", "compare"):
             self.assertIn(target + ":", body)
 
 

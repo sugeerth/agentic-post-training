@@ -5,18 +5,14 @@ Run: python3 examples/agent_demo.py
 """
 
 import asyncio
-import os
-import sys
 
 # Add parent dir to path
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from agents.base_agent import BOLD, RESET
-from agents.communication import MessageBus
-from agents.coordinator import CoordinatorAgent
-from agents.evaluation_agent import EvaluationAgent
-from agents.optimization_agent import OptimizationAgent
-from agents.training_agent import TrainingAgent
+from rung.sim.agents.base_agent import BOLD, RESET
+from rung.sim.agents.communication import MessageBus
+from rung.sim.agents.coordinator import CoordinatorAgent
+from rung.sim.agents.evaluation_agent import EvaluationAgent
+from rung.sim.agents.optimization_agent import OptimizationAgent
+from rung.sim.agents.training_agent import TrainingAgent
 
 
 async def main():

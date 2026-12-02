@@ -1,6 +1,8 @@
 # Self-learning agentic RL: mlx-community/Qwen2.5-0.5B-Instruct-4bit, 60 steps
 
-Held-out set: 120 problems (fixed seed), greedy decoding, same questions before and after.
+Eval suite `calc-v1`: 120 held-out problems (fixed seed, fingerprint `d10c630233b2`), greedy decoding, same questions before and after.
+
+**Verdict: improved** (+22.5 pts, 95% CI +15.0 pts to +30.8 pts; exact McNemar p < 0.0001).
 
 | | base | trained |
 |---|---|---|

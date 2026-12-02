@@ -2,26 +2,23 @@
 from __future__ import annotations
 
 import io
-import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from agents.dashboard import render_dashboard
-from agents.planner import PipelineStage, plan
-from agents.reporters import (
+from rung.sim.agents.dashboard import render_dashboard
+from rung.sim.agents.planner import PipelineStage, plan
+from rung.sim.agents.reporters import (
     ConsoleReporter,
     JSONLReporter,
     NoopReporter,
 )
-from optimization.apply import (
+from rung.sim.optimization.apply import (
     OptimizationPlan,
     OptimizationResult,
     apply_optimizations,
     plan_from_legacy_kwargs,
 )
-from optimization.quantization import QuantizationConfig
+from rung.sim.optimization.quantization import QuantizationConfig
 
 # ---------------------------------------------------------------------------- #
 # Planner
@@ -69,7 +66,7 @@ class TestPlanner(unittest.TestCase):
 class _FakeAgent:
     """Minimal stand-in matching the duck-typed surface render_dashboard needs."""
     def __init__(self, name: str, role: str) -> None:
-        from agents.base_agent import AgentStatus
+        from rung.sim.agents.base_agent import AgentStatus
         self.name = name
         self.role = role
         self.status = AgentStatus.IDLE
@@ -163,7 +160,7 @@ class TestOptimizationReabsorption(unittest.TestCase):
         # The whole point of the refactor: agent delegates to the package.
         import inspect
 
-        from agents import optimization_agent
+        from rung.sim.agents import optimization_agent
         src = inspect.getsource(optimization_agent)
         self.assertIn("apply_optimizations", src)
         # Inline class-level dispatch dict is gone (the name may still appear

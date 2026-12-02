@@ -5,8 +5,8 @@
 # and runs end-to-end on a free Colab T4 in under 90 min.
 #
 # Usage:
-#   agentic-train run examples/orpo_quickstart/run.yaml --backend local --dry-run
-#   agentic-train run examples/orpo_quickstart/run.yaml --backend local
+#   rung sim run examples/orpo_quickstart/run.yaml --backend local --dry-run
+#   rung sim run examples/orpo_quickstart/run.yaml --backend local
 #
 # To swap to real model + dataset, change `model_name` to
 # "Qwen/Qwen2.5-0.5B-Instruct" and wire a real loader (Phase 5 follow-up).
