@@ -7,6 +7,9 @@
 
 **Self-learning agentic RL post-training, with a measured before/after eval on every run.**
 
+<p align="center"><a href="https://sugeerth.github.io/agentic-post-training/demo.html"><img src=".github/demo.png" alt="Rung demo: the real training run, held-out accuracy 37.5% to 60.0%" width="880"></a></p>
+<p align="center"><b><a href="https://sugeerth.github.io/agentic-post-training/demo.html">Replay the real run in your browser →</a></b></p>
+
 A small model teaches itself to use a calculator on multi-step word problems, with no human labels. Five agents
 run the loop: it tests itself, picks what to practise, attempts problems with the tool, has its answers checked, and
 updates its own weights with GRPO. Every run ends with a verdict on a fixed, named eval suite:
