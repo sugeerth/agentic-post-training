@@ -1,5 +1,7 @@
 # Rung
 
+**New:** [post-training an agent on any chat model](https://sugeerth.github.io/agentic-post-training/any-model.html), with code in [`examples/any_model`](examples/any_model) and a picture-reading agent in [`examples/multimodal_agent`](examples/multimodal_agent).
+
 [![CI](https://github.com/sugeerth/agentic-post-training/actions/workflows/ci.yml/badge.svg)](https://github.com/sugeerth/agentic-post-training/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
