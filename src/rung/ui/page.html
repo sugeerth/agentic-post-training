@@ -141,6 +141,40 @@ svg.chart .axis { stroke: var(--line); stroke-width: 1; }
 .log .who span { color: var(--faint); font-weight: 400; }
 .log .txt { color: var(--muted); overflow-wrap: anywhere; }
 
+/* replay */
+.replay { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 32px; align-items: start; }
+.replay .controls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.play { border: 0; background: var(--accent); color: #ffffff; border-radius: 999px; padding: 8px 18px; font-weight: 600; cursor: pointer; min-width: 96px; }
+.play:hover { filter: brightness(1.08); }
+.replay input[type=range] { flex: 1; min-width: 140px; accent-color: var(--accent); }
+.speed { display: flex; gap: 4px; }
+.speed .chip { padding: 4px 10px; }
+.stepno { font-family: var(--display); font-weight: 600; font-size: 1.05rem; min-width: 7.5em; }
+svg.agents { width: 100%; height: auto; display: block; }
+svg.agents .edge { stroke: var(--line); stroke-width: 1.5; fill: none; }
+svg.agents .edge.on { stroke: var(--accent); stroke-width: 2.5; }
+svg.agents .node rect { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+svg.agents .node text { font-family: var(--body); font-size: 13px; font-weight: 500; fill: var(--fg); text-anchor: middle; }
+svg.agents .node.from rect { fill: var(--accent); stroke: var(--accent); }
+svg.agents .node.from text { fill: #ffffff; }
+svg.agents .node.to rect { stroke: var(--accent); stroke-width: 2.5; }
+svg.agents .pulse { fill: var(--accent); }
+.said { min-height: 4.6em; display: flex; flex-direction: column; gap: 4px; }
+.said .who { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.said .who b { color: var(--fg); font-weight: 600; }
+.said .txt { font-size: 0.98rem; overflow-wrap: anywhere; }
+.bars { display: flex; flex-direction: column; gap: 7px; }
+.bars h3 { font-family: var(--body); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.lvbar { display: grid; grid-template-columns: 26px minmax(0, 1fr) 38px; gap: 8px; align-items: center; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lvbar .track { height: 10px; border-radius: 5px; background: var(--line-soft); position: relative; overflow: hidden; }
+.lvbar .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 5px; }
+.lvbar .track::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--faint); }
+.lvbar .val { text-align: right; color: var(--fg); }
+.lvbar.practised .lv { color: var(--accent-ink); font-weight: 600; }
+.side-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) { .lvbar .fill { transition: width .25s ease; } svg.agents .node rect { transition: fill .15s, stroke .15s; } }
+
 .tip { position: fixed; z-index: 20; pointer-events: none; background: var(--fg); color: var(--bg); border-radius: 8px; padding: 8px 10px;
   font-size: 0.8rem; line-height: 1.45; max-width: 260px; font-variant-numeric: tabular-nums; }
 .tip b { font-weight: 600; }
@@ -148,7 +182,7 @@ svg.chart .axis { stroke: var(--line); stroke-width: 1; }
 #state { color: var(--muted); padding: 40px 0; }
 
 @media (max-width: 760px) {
-  .verdict, .two, .sides { grid-template-columns: minmax(0, 1fr); }
+  .verdict, .two, .sides, .replay { grid-template-columns: minmax(0, 1fr); }
   .verdict { padding: 20px; }
   .log .msg { grid-template-columns: 44px minmax(0, 1fr); }
   .log .txt { grid-column: 2; }
@@ -202,6 +236,24 @@ svg.chart .axis { stroke: var(--line); stroke-width: 1; }
         <div class="nav"><button id="prev" aria-label="Previous problem">←</button><span class="num" id="pos"></span><button id="next" aria-label="Next problem">→</button></div>
       </div>
       <article class="problem" id="problem"></article>
+    </section>
+
+    <section class="block">
+      <h2>Replay the run</h2>
+      <p class="sub">Watch the loop as it happened: the Curriculum picks levels, the Actor attempts them with the calculator, the Verifier scores, the Learner updates the weights. Bars show the model's own estimate of its success on each level; highlighted levels are the ones being practised.</p>
+      <div class="replay">
+        <div class="controls">
+          <button class="play" id="rpPlay">▶ Play</button>
+          <span class="stepno num" id="rpStep"></span>
+          <input type="range" id="rpSeek" min="0" value="0" aria-label="Position in the run">
+          <div class="speed" id="rpSpeed" role="group" aria-label="Playback speed"></div>
+        </div>
+        <svg class="agents" id="rpAgents" viewBox="0 0 520 250" role="img" aria-label="Agents and the message being sent"></svg>
+        <div class="side-col">
+          <div class="said" aria-live="off"><span class="who" id="rpWho"></span><span class="txt" id="rpTxt"></span></div>
+          <div class="bars" id="rpBars"></div>
+        </div>
+      </div>
     </section>
 
     <div class="two">
@@ -304,7 +356,7 @@ svg.chart .axis { stroke: var(--line); stroke-width: 1; }
       var wrap = el("div"); wrap.appendChild($("facts").lastChild); wrap.appendChild(dd); $("facts").appendChild(wrap);
     });
 
-    ladder(D); map(D); explorer(D); training(D); log(D);
+    ladder(D); map(D); explorer(D); training(D); log(D); replay(D);
     $("foot").textContent = "Tool calls per problem: " + c.calls[0].toFixed(2) + " before, " + c.calls[1].toFixed(2) + " after. "
       + (D.backend === "toy" ? "This run used the toy policy (5 parameters), not a language model. " : "")
       + "Generated by rung ui from the run's own eval files.";
@@ -498,6 +550,89 @@ svg.chart .axis { stroke: var(--line); stroke-width: 1; }
       hit.addEventListener("mouseleave", function () { dot.setAttribute("cx", x(n - 1)); dot.setAttribute("cy", y(last)); hideTip(); });
       svg.appendChild(hit);
     });
+  }
+
+  /* ---- replay ---- */
+  function replay(D) {
+    var M = D.messages, T = D.training, n = M.length;
+    if (!n) return;
+    var POS = { Coordinator: [260, 40], Assessor: [70, 40], Curriculum: [70, 190], Actor: [200, 190], Verifier: [330, 190], Learner: [460, 190] };
+    var svg = $("rpAgents"), NW = 104, NH = 38, nodes = {}, edges = {};
+    function edgeKey(a, b) { return a < b ? a + "|" + b : b + "|" + a; }
+    [["Curriculum", "Actor"], ["Actor", "Verifier"], ["Verifier", "Learner"], ["Learner", "Coordinator"], ["Curriculum", "Coordinator"], ["Assessor", "Coordinator"]].forEach(function (e) {
+      var a = POS[e[0]], b = POS[e[1]];
+      var ln = s("line", { class: "edge", x1: a[0], y1: a[1], x2: b[0], y2: b[1] }); svg.appendChild(ln); edges[edgeKey(e[0], e[1])] = ln;
+    });
+    var pulse = s("circle", { class: "pulse", r: 6, visibility: "hidden" }); svg.appendChild(pulse);
+    Object.keys(POS).forEach(function (name) {
+      var g = s("g", { class: "node" }), c = POS[name];
+      g.appendChild(s("rect", { x: c[0] - NW / 2, y: c[1] - NH / 2, width: NW, height: NH, rx: 10 }));
+      g.appendChild(s("text", { x: c[0], y: c[1] + 4.5 }, name));
+      svg.appendChild(g); nodes[name] = g;
+    });
+    svg.appendChild(s("text", { x: 265, y: 232, "text-anchor": "middle", style: "font-size:11px;fill:var(--faint);font-family:var(--body)" }, "the practice loop, once per step"));
+    // step index reached at each message = number of Curriculum -> Actor messages so far
+    var stepAt = [], k = 0;
+    M.forEach(function (m) { if (m.from === "Curriculum" && m.to === "Actor") k++; stepAt.push(k); });
+    var levelsAt = {};  // levels practised in each step, parsed from the Curriculum's message
+    M.forEach(function (m, i) { if (m.from === "Curriculum" && m.to === "Actor") { var mm = m.text.match(/\d+/g) || []; levelsAt[stepAt[i]] = mm.map(Number); } });
+    var bars = $("rpBars"); bars.appendChild(el("h3", null, "Own success estimate, by level"));
+    var rows = D.levels.map(function (lv) {
+      var row = el("div", { class: "lvbar" }), track = el("div", { class: "track" }), fill = el("div", { class: "fill" }), val = el("span", { class: "val" });
+      row.appendChild(el("span", { class: "lv" }, "L" + lv)); track.appendChild(fill); row.appendChild(track); row.appendChild(val); bars.appendChild(row);
+      return { row: row, fill: fill, val: val, lv: lv };
+    });
+    var seek = $("rpSeek"); seek.max = n - 1;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var cur = n - 1, timer = null, speed = 4, raf = 0;
+    function clock(t) { var mm = Math.floor(t / 60), ss = Math.floor(t % 60); return (mm < 10 ? "0" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss; }
+    function fly(a, b, ms) {
+      cancelAnimationFrame(raf);
+      if (reduce || !a || !b) { pulse.setAttribute("visibility", "hidden"); return; }
+      var t0 = performance.now(); pulse.setAttribute("visibility", "visible");
+      (function tick(now) {
+        var t = Math.min(1, (now - t0) / ms), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        pulse.setAttribute("cx", a[0] + (b[0] - a[0]) * e); pulse.setAttribute("cy", a[1] + (b[1] - a[1]) * e);
+        if (t < 1) raf = requestAnimationFrame(tick); else pulse.setAttribute("visibility", "hidden");
+      })(t0);
+    }
+    function show(i, animate) {
+      cur = i; seek.value = i;
+      var m = M[i], st = stepAt[i];
+      Object.keys(nodes).forEach(function (name) { nodes[name].setAttribute("class", "node" + (name === m.from ? " from" : (name === m.to || m.to === "all") ? " to" : "")); });
+      Object.keys(edges).forEach(function (key) { edges[key].setAttribute("class", "edge"); });
+      var e = edges[edgeKey(m.from, m.to)]; if (e) e.setAttribute("class", "edge on");
+      if (animate && e) fly(POS[m.from], POS[m.to], Math.min(380, 1500 / speed)); else { cancelAnimationFrame(raf); pulse.setAttribute("visibility", "hidden"); }
+      var who = $("rpWho"); who.textContent = clock(m.t) + "  ·  "; who.appendChild(el("b", null, m.from)); who.appendChild(document.createTextNode(" → " + m.to));
+      $("rpTxt").textContent = m.text;
+      $("rpStep").textContent = st === 0 ? "Before training" : i >= n - 2 && st === T.length ? "After training" : "Step " + st + " of " + T.length;
+      // estimates: the baseline eval before step 1, then the value recorded after each completed step
+      var done = st - (m.from === "Learner" || i >= n - 2 ? 0 : 1);
+      var p = done >= 1 && T[done - 1] ? T[done - 1].p : D.levels.map(function (lv) { var v = D.summary.before.by_level[lv]; return v == null ? 0.5 : v; });
+      var practising = st >= 1 && i < n - 2 ? (levelsAt[st] || []) : [];
+      rows.forEach(function (r, j) {
+        r.fill.style.width = (100 * p[j]).toFixed(1) + "%"; r.val.textContent = pct(p[j], 0);
+        r.row.className = "lvbar" + (practising.indexOf(r.lv) >= 0 ? " practised" : "");
+      });
+    }
+    function stop() { clearInterval(timer); timer = null; $("rpPlay").textContent = cur >= n - 1 ? "↻ Replay" : "▶ Play"; }
+    function start() {
+      if (cur >= n - 1) show(0, true);
+      $("rpPlay").textContent = "❚❚ Pause";
+      clearInterval(timer);
+      timer = setInterval(function () { if (cur >= n - 1) { stop(); return; } show(cur + 1, true); if (cur >= n - 1) stop(); }, 1600 / speed);
+    }
+    $("rpPlay").addEventListener("click", function () { if (timer) stop(); else start(); });
+    seek.addEventListener("input", function () { if (timer) stop(); show(Number(seek.value), false); $("rpPlay").textContent = cur >= n - 1 ? "↻ Replay" : "▶ Play"; });
+    [1, 4, 16].forEach(function (sp) {
+      var b = el("button", { class: "chip", "aria-pressed": String(sp === speed) }, sp + "×");
+      b.addEventListener("click", function () {
+        speed = sp; Array.prototype.forEach.call($("rpSpeed").children, function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+        if (timer) start();
+      });
+      $("rpSpeed").appendChild(b);
+    });
+    show(n - 1, false); stop();
   }
 
   /* ---- log ---- */
